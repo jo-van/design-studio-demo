@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Design Studio — Interactive Dot Voting Demo</title>
+<title>CFA Design Studio — Dot Voting</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0fdf4; color: #1a1a2e; }
@@ -46,8 +46,8 @@ footer { text-align: center; padding: 24px; color: #999; font-size: 12px; }
 <body>
 
 <div class="header">
-  <h1>🎨 Design Studio — Interactive Dot Voting (Demo)</h1>
-  <p>Draw circles, arrows, or highlights on designs to mark what you like (or don't). Pick your color, pick your tool, annotate directly. No login needed. Built with AI + GitHub Pages in ~30 minutes.</p>
+  <h1>🎨 CFA Design Studio — Dot Voting</h1>
+  <p>Draw circles, arrows, or highlights on the designs to mark what you like (or don't). Pick your color, pick your tool, and annotate directly. No login needed. Deadline: EOD Thursday March 5.</p>
 </div>
 
 <div class="toolbar">
@@ -64,6 +64,7 @@ footer { text-align: center; padding: 24px; color: #999; font-size: 12px; }
   <button class="tool-btn active" data-tool="circle" onclick="pickTool(this)">⭕ Circle</button>
   <button class="tool-btn" data-tool="draw" onclick="pickTool(this)">✏️ Draw</button>
   <button class="tool-btn" data-tool="arrow" onclick="pickTool(this)">➡️ Arrow</button>
+  <button class="tool-btn" data-tool="comment" onclick="pickTool(this)">💬 Comment</button>
   <label>Size:</label>
   <input type="range" id="sizeSlider" min="2" max="8" value="3">
   <button class="clear-btn" onclick="clearCurrent()">Clear mine</button>
@@ -75,18 +76,22 @@ footer { text-align: center; padding: 24px; color: #999; font-size: 12px; }
 <div class="gallery" id="ai-gallery"></div>
 
 <div class="links">
-  <strong>How it works:</strong> AI generates multiple UI prototypes from a product brief. Team sketches paper mockups in a design studio. Everything goes into this tool for async dot voting — no login, no Figma, works on mobile. Built with GitHub Pages + Google Apps Script for shared persistence.
+  <strong>Interactive prototype links (click around!):</strong>
+  <a href="https://vm-mar7l7fay4z8fgjrpeb7hn.vusercontent.net/" target="_blank">🔗 v0 — Full interactive dashboard</a>
+  <a href="https://id-preview--a2a349fe-a6a1-44c3-8dc3-770123c539a9.lovable.app/" target="_blank">🔗 Lovable — Full 5-step wizard (interactive)</a>
+  <a href="https://stitch.withgoogle.com/preview/10512421699703202370?node-id=5619ba9561064434972879e2e3aa8bec" target="_blank">🔗 Stitch V1 — Desktop dashboard</a>
+  <a href="https://stitch.withgoogle.com/preview/10512421699703202370?node-id=6a78a5a9636a4bb2a6fd9d3d75df7029" target="_blank">🔗 Stitch V2 — Mobile-optimized</a>
 </div>
 
 <div class="section-title">📝 Paper Sketches</div>
 <div class="section-subtitle">From today's design studio session</div>
 <div class="gallery" id="paper-gallery"></div>
 
-<footer>Design Studio Dot Voting Tool — Built with 🤖 + GitHub Pages — March 2026</footer>
+<footer>CFA Design Studio — Kyndly Technologies — March 4, 2026</footer>
 
 <script>
 const GH = 'https://raw.githubusercontent.com/kyndly-technologies/cfa-design-studio/main/';
-const API_URL = null; // Demo mode — localStorage only
+const API_URL = 'https://script.google.com/macros/s/AKfycby2ZYce8NdbkdFxmmhj5JK3iKvLeNVvoFS1sz5ETWG5CscN9xiz8anE9CQ9Dx8YWUdc/exec';
 let currentColor = '#e11d48';
 let currentTool = 'circle';
 let canvasMap = {};
@@ -94,16 +99,21 @@ let sharedAnnotations = {};
 let syncTimer = null;
 
 const aiMocks = [
-  { title: 'AI Prototype A — File Upload', src: 'ai-mocks/lovable-step1-upload.png', key: 'proto-a' },
-  { title: 'AI Prototype B — Results Dashboard', src: 'ai-mocks/lovable-step4-results.png', key: 'proto-b' },
-  { title: 'AI Prototype C — Desktop View', src: 'ai-mocks/stitch-v1-desktop.jpg', key: 'proto-c' },
+  { title: 'v0 — Results Dashboard', src: 'ai-mocks/lovable-step1-upload.png', key: 'v0-dashboard' },
+  { title: 'Lovable — Step 1: Upload', src: 'ai-mocks/lovable-step1-upload.png', key: 'lovable-step1' },
+  { title: 'Lovable — Step 2: Company Config', src: 'ai-mocks/lovable-step2-config.png', key: 'lovable-step2' },
+  { title: 'Lovable — Step 3: Column Mapping', src: 'ai-mocks/lovable-step3-mapping.png', key: 'lovable-step3' },
+  { title: 'Lovable — Step 4: Results Dashboard', src: 'ai-mocks/lovable-step4-results.png', key: 'lovable-step4' },
+  { title: 'Lovable — Step 5: Export', src: 'ai-mocks/lovable-step5-export.png', key: 'lovable-step5' },
+  { title: 'Stitch V1 — Desktop Dashboard', src: 'ai-mocks/stitch-v1-desktop.jpg', key: 'stitch-v1' },
+  { title: 'Stitch V2 — Plan Cards', src: 'ai-mocks/stitch-v2-desktop.jpg', key: 'stitch-v2' },
 ];
 
-const papers = [
-  { title: 'Paper Sketch 1 — Detailed Flow', src: 'paper-mockups/03-magenta.jpg', key: 'paper-1' },
-  { title: 'Paper Sketch 2 — TurboTax Concept', src: 'paper-mockups/05-orange-r1.jpg', key: 'paper-2' },
-  { title: 'Paper Sketch 3 — Wizard Flow', src: 'paper-mockups/08-red-r1.jpg', key: 'paper-3' },
-];
+const papers = [];
+for (let i = 1; i <= 14; i++) {
+  const names = ['01-black-r1','02-black-r2','03-magenta','04-purple-r1','05-orange-r1','06-purple-r2','07-orange-r2','08-red-r1','09-red-r2','10-red-r3','11-extra1','12-extra2','13-extra3','14-extra4'];
+  papers.push({ title: 'Paper Sketch ' + i + ' of 14', src: 'paper-mockups/' + names[i-1] + '.jpg' });
+}
 
 function createCard(item, container) {
   const key = item.key || item.src;
@@ -187,6 +197,11 @@ function createCard(item, container) {
     } else if (currentTool === 'draw') {
       stroke = { type: 'path', points: canvasMap[key].currentPath, color: currentColor, size, name, time: Date.now() };
       canvasMap[key].currentPath = [];
+    } else if (currentTool === 'comment') {
+      const text = prompt('Add your comment:');
+      if (text && text.trim()) {
+        stroke = { type: 'comment', x: startX, y: startY, text: text.trim(), color: currentColor, size, name, time: Date.now() };
+      }
     }
     
     if (stroke) {
@@ -215,21 +230,21 @@ function redraw(key) {
     ctx.lineJoin = 'round';
     ctx.globalAlpha = 0.7;
     
+    const labelSize = Math.max(22, s.size * 6);
+    
     if (s.type === 'circle') {
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
       ctx.stroke();
-      // Label
-      ctx.font = `${Math.max(14, s.size * 4)}px sans-serif`;
+      ctx.font = `bold ${labelSize}px sans-serif`;
       ctx.fillStyle = s.color;
-      ctx.globalAlpha = 0.85;
-      ctx.fillText(s.name, s.x - s.r, s.y - s.r - 4);
+      ctx.globalAlpha = 0.9;
+      ctx.fillText(s.name, s.x - s.r, s.y - s.r - 6);
     } else if (s.type === 'arrow') {
       ctx.beginPath();
       ctx.moveTo(s.x1, s.y1);
       ctx.lineTo(s.x2, s.y2);
       ctx.stroke();
-      // Arrowhead
       const angle = Math.atan2(s.y2 - s.y1, s.x2 - s.x1);
       const headLen = 15 + s.size * 3;
       ctx.beginPath();
@@ -238,11 +253,10 @@ function redraw(key) {
       ctx.moveTo(s.x2, s.y2);
       ctx.lineTo(s.x2 - headLen * Math.cos(angle + 0.4), s.y2 - headLen * Math.sin(angle + 0.4));
       ctx.stroke();
-      // Label
-      ctx.font = `${Math.max(14, s.size * 4)}px sans-serif`;
+      ctx.font = `bold ${labelSize}px sans-serif`;
       ctx.fillStyle = s.color;
-      ctx.globalAlpha = 0.85;
-      ctx.fillText(s.name, s.x1, s.y1 - 6);
+      ctx.globalAlpha = 0.9;
+      ctx.fillText(s.name, s.x1, s.y1 - 8);
     } else if (s.type === 'path') {
       ctx.beginPath();
       if (s.points.length > 0) {
@@ -250,13 +264,53 @@ function redraw(key) {
         s.points.forEach(p => ctx.lineTo(p.x, p.y));
       }
       ctx.stroke();
-      // Label
       if (s.points.length > 0) {
-        ctx.font = `${Math.max(14, s.size * 4)}px sans-serif`;
+        ctx.font = `bold ${labelSize}px sans-serif`;
         ctx.fillStyle = s.color;
-        ctx.globalAlpha = 0.85;
-        ctx.fillText(s.name, s.points[0].x, s.points[0].y - 6);
+        ctx.globalAlpha = 0.9;
+        ctx.fillText(s.name, s.points[0].x, s.points[0].y - 8);
       }
+    } else if (s.type === 'comment') {
+      // Draw comment bubble
+      const fontSize = Math.max(18, s.size * 5);
+      ctx.font = `${fontSize}px sans-serif`;
+      const lines = s.text.split('\n');
+      const maxLineW = Math.max(...lines.map(l => ctx.measureText(l).width), ctx.measureText(s.name).width);
+      const padX = 12, padY = 8;
+      const bubbleW = maxLineW + padX * 2;
+      const lineH = fontSize * 1.3;
+      const nameH = fontSize * 0.7;
+      const bubbleH = nameH + padY + lines.length * lineH + padY;
+      // Bubble background
+      ctx.globalAlpha = 0.88;
+      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 3;
+      const bx = s.x, by = s.y - bubbleH;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bubbleW, bubbleH, 8);
+      ctx.fill();
+      ctx.stroke();
+      // Pointer triangle
+      ctx.beginPath();
+      ctx.moveTo(bx + 10, s.y);
+      ctx.lineTo(bx + 20, s.y + 12);
+      ctx.lineTo(bx + 30, s.y);
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+      ctx.strokeStyle = s.color;
+      ctx.stroke();
+      // Name
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = s.color;
+      ctx.font = `bold ${fontSize * 0.65}px sans-serif`;
+      ctx.fillText(s.name, bx + padX, by + padY + nameH);
+      // Comment text
+      ctx.fillStyle = '#1a1a2e';
+      ctx.font = `${fontSize}px sans-serif`;
+      lines.forEach((line, i) => {
+        ctx.fillText(line, bx + padX, by + padY + nameH + 6 + (i + 1) * lineH);
+      });
     }
     ctx.globalAlpha = 1;
   });
@@ -285,35 +339,45 @@ function loadAnnotations(key) {
 }
 
 async function pushToCloud() {
-  if (!API_URL) {
-    document.getElementById('syncStatus').textContent = '💾 Saved locally';
-    setTimeout(() => document.getElementById('syncStatus').textContent = '', 2000);
-    return;
-  }
   try {
-    await fetch(API_URL, { method: 'POST', mode: 'no-cors', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify({action: 'save', data: sharedAnnotations}) });
+    // Apps Script POST via no-cors (fire-and-forget, data still saves)
+    await fetch(API_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: {'Content-Type': 'text/plain'},
+      body: JSON.stringify({action: 'save', data: sharedAnnotations})
+    });
     document.getElementById('syncStatus').textContent = '☁️ Saved';
     setTimeout(() => document.getElementById('syncStatus').textContent = '', 2000);
   } catch(e) {
     document.getElementById('syncStatus').textContent = '⚠️ Sync failed';
+    console.log('Push failed:', e);
   }
 }
 
 async function pullFromCloud() {
-  if (!API_URL) return;
   try {
     const res = await fetch(API_URL);
     const data = await res.json();
     if (data && typeof data === 'object' && Object.keys(data).length > 0) {
       sharedAnnotations = data;
+      // Merge into canvasMap
       Object.keys(sharedAnnotations).forEach(key => {
-        if (canvasMap[key]) { canvasMap[key].strokes = sharedAnnotations[key] || []; redraw(key); }
+        if (canvasMap[key]) {
+          canvasMap[key].strokes = sharedAnnotations[key] || [];
+          redraw(key);
+        }
       });
     }
-  } catch(e) { console.log('Pull failed:', e); }
+    document.getElementById('syncStatus').textContent = '☁️ Loaded';
+    setTimeout(() => document.getElementById('syncStatus').textContent = '', 2000);
+  } catch(e) {
+    console.log('Pull failed:', e);
+  }
 }
 
-if (API_URL) setInterval(pullFromCloud, 15000);
+// Poll for updates every 15 seconds
+setInterval(pullFromCloud, 15000);
 
 function pickColor(el) {
   document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
